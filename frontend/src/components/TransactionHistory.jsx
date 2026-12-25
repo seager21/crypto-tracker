@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { useLocalization } from '../context/LocalizationContext';
 import { Edit, Trash2, Calendar, TrendingUp, TrendingDown, Filter, Search } from 'lucide-react';
 
 const TransactionHistory = ({ cryptoConfig }) => {
   const { transactions, updateTransaction, deleteTransaction } = usePortfolio();
+  const { formatCurrency, formatDate: formatLocalizedDate } = useLocalization();
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [filterType, setFilterType] = useState('all'); // all, buy, sell
   const [filterCrypto, setFilterCrypto] = useState('all');
@@ -11,21 +13,8 @@ const TransactionHistory = ({ cryptoConfig }) => {
   const [sortBy, setSortBy] = useState('date'); // date, amount, type
   const [sortOrder, setSortOrder] = useState('desc'); // asc, desc
 
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount);
-  };
-
   const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatLocalizedDate(date);
   };
 
   // Filter and sort transactions
@@ -152,6 +141,8 @@ const TransactionHistory = ({ cryptoConfig }) => {
 
           <div className="flex flex-wrap gap-2 flex-1">
             <select
+              id="tx-filter-type"
+              aria-label="Filter by transaction type"
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
               className="bg-crypto-darker border border-gray-600 rounded-lg px-3 py-2 text-white text-sm"
@@ -333,8 +324,11 @@ const EditTransactionModal = ({ transaction, onClose, onSave, cryptoConfig }) =>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-gray-400 text-sm mb-2">Cryptocurrency *</label>
+            <label htmlFor="edit-tx-crypto" className="block text-gray-400 text-sm mb-2">
+              Cryptocurrency *
+            </label>
             <select
+              id="edit-tx-crypto"
               value={formData.cryptoId}
               onChange={(e) => setFormData({ ...formData, cryptoId: e.target.value })}
               className="w-full bg-crypto-darker border border-gray-600 rounded-lg px-3 py-2 text-white"
@@ -349,8 +343,11 @@ const EditTransactionModal = ({ transaction, onClose, onSave, cryptoConfig }) =>
           </div>
 
           <div>
-            <label className="block text-gray-400 text-sm mb-2">Transaction Type *</label>
+            <label htmlFor="edit-tx-type" className="block text-gray-400 text-sm mb-2">
+              Transaction Type *
+            </label>
             <select
+              id="edit-tx-type"
               value={formData.type}
               onChange={(e) => setFormData({ ...formData, type: e.target.value })}
               className="w-full bg-crypto-darker border border-gray-600 rounded-lg px-3 py-2 text-white"
@@ -362,8 +359,11 @@ const EditTransactionModal = ({ transaction, onClose, onSave, cryptoConfig }) =>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-gray-400 text-sm mb-2">Quantity *</label>
+              <label htmlFor="edit-tx-quantity" className="block text-gray-400 text-sm mb-2">
+                Quantity *
+              </label>
               <input
+                id="edit-tx-quantity"
                 type="number"
                 step="any"
                 min="0"
@@ -374,8 +374,11 @@ const EditTransactionModal = ({ transaction, onClose, onSave, cryptoConfig }) =>
               />
             </div>
             <div>
-              <label className="block text-gray-400 text-sm mb-2">Price (USD) *</label>
+              <label htmlFor="edit-tx-price" className="block text-gray-400 text-sm mb-2">
+                Price (USD) *
+              </label>
               <input
+                id="edit-tx-price"
                 type="number"
                 step="any"
                 min="0"
@@ -388,8 +391,11 @@ const EditTransactionModal = ({ transaction, onClose, onSave, cryptoConfig }) =>
           </div>
 
           <div>
-            <label className="block text-gray-400 text-sm mb-2">Date</label>
+            <label htmlFor="edit-tx-date" className="block text-gray-400 text-sm mb-2">
+              Date
+            </label>
             <input
+              id="edit-tx-date"
               type="date"
               value={formData.date}
               onChange={(e) => setFormData({ ...formData, date: e.target.value })}
@@ -398,8 +404,11 @@ const EditTransactionModal = ({ transaction, onClose, onSave, cryptoConfig }) =>
           </div>
 
           <div>
-            <label className="block text-gray-400 text-sm mb-2">Notes</label>
+            <label htmlFor="edit-tx-notes" className="block text-gray-400 text-sm mb-2">
+              Notes
+            </label>
             <textarea
+              id="edit-tx-notes"
               value={formData.notes || ''}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               className="w-full bg-crypto-darker border border-gray-600 rounded-lg px-3 py-2 text-white"

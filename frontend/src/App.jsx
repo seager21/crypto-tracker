@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import LoadingSpinner from './components/LoadingSpinner';
 import { io } from 'socket.io-client';
 import CryptoCard from './components/CryptoCard';
@@ -34,12 +34,14 @@ import './i18n';
 function AppContent() {
   const { t } = useTranslation();
   const { settings, formatCurrency } = useLocalization();
-  const { updateMarketData } = usePortfolio();
+  const { updateMarketData, portfolioValue, holdings } = usePortfolio();
   const [cryptoData, setCryptoData] = useState(null);
   const [priceHistory, setPriceHistory] = useState([]);
   const [isConnected, setIsConnected] = useState(false);
   const [lastUpdate, setLastUpdate] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const isConnectedRef = useRef(false);
   const [selectedCrypto, setSelectedCrypto] = useState(null);
   const [activeView, setActiveView] = useState('overview'); // 'overview', 'chart', 'portfolio', 'holdings', 'transactions', 'performance', 'export', 'news'
   const [showCoins] = useState(true); // Control the coin animation
@@ -135,11 +137,13 @@ function AppContent() {
     setSocket(socketInstance);
 
     socketInstance.on('connect', () => {
+      isConnectedRef.current = true;
       setIsConnected(true);
       console.log('✅ Connected to server');
     });
 
     socketInstance.on('disconnect', () => {
+      isConnectedRef.current = false;
       setIsConnected(false);
       console.log('❌ Disconnected from server');
     });
@@ -149,6 +153,7 @@ function AppContent() {
         setCryptoData(data);
         setLastUpdate(new Date());
         setLoading(false);
+        setLoadError(null);
 
         // Add to price history for charts
         const timestamp = new Date().toLocaleTimeString();
@@ -175,6 +180,7 @@ function AppContent() {
     // Connection error handling
     socketInstance.on('connect_error', (error) => {
       console.error('❌ Connection error:', error);
+      isConnectedRef.current = false;
       setIsConnected(false);
       // Fallback to REST API if WebSocket fails
       setTimeout(() => {
@@ -187,7 +193,7 @@ function AppContent() {
 
     // Set up a fallback polling mechanism
     const fallbackInterval = setInterval(() => {
-      if (!isConnected) {
+      if (!isConnectedRef.current) {
         console.log('🔄 WebSocket disconnected, using fallback fetch');
         fetchCryptoData();
       }
@@ -217,6 +223,7 @@ function AppContent() {
   const fetchCryptoData = async (retryCount = 0) => {
     try {
       setLoading(true);
+      setLoadError(null);
       console.log('🔄 Fetching crypto data...');
 
       const controller = new AbortController();
@@ -244,6 +251,7 @@ function AppContent() {
       setCryptoData(data);
       setLastUpdate(new Date());
       setLoading(false);
+      setLoadError(null);
 
       return data;
     } catch (error) {
@@ -258,8 +266,7 @@ function AppContent() {
         }, delay);
       } else {
         setLoading(false);
-        // Show user-friendly error message
-        console.error('Failed to load cryptocurrency data. Please check your connection.');
+        setLoadError('Failed to load cryptocurrency data. Please check your connection.');
       }
     }
   };
@@ -312,7 +319,7 @@ function AppContent() {
     return <CryptoDetailPage cryptoId={selectedCrypto} onBack={handleBackToDashboard} />;
   }
 
-  if (loading && !cryptoData) {
+  if (loading && !cryptoData && !loadError) {
     return (
       <div className="min-h-screen bg-crypto-darker flex items-center justify-center">
         <LoadingSpinner size="xl" message="Loading crypto data..." className="py-20" />
@@ -331,14 +338,36 @@ function AppContent() {
         loading={loading}
       />{' '}
       <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8">
+        {loadError && (
+          <div
+            className="card mb-6 border-crypto-red/40 bg-crypto-red/10"
+            role="alert"
+            aria-live="assertive"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <p className="text-crypto-red font-medium">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => fetchCryptoData()}
+                className="btn-lightning px-4 py-2 rounded-lg text-sm"
+              >
+                Retry
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Market Overview - Mobile Optimized */}
         <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
           <div className="card p-3 sm:p-4 animate-fade-in hover-glow group">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-400 text-xs sm:text-sm">Market Cap</p>
+                <p className="text-gray-400 text-xs sm:text-sm">Tracked Market Cap</p>
                 <p className="text-lg sm:text-2xl font-bold text-crypto-blue group-hover:text-crypto-gold transition-colors">
                   ${getTotalMarketValue().toFixed(2)}B
+                </p>
+                <p className="text-xs text-gray-500 hidden sm:block">
+                  Sum of {Object.keys(cryptoConfig).length} tracked coins
                 </p>
               </div>
               <TrendingUp className="w-6 h-6 sm:w-8 sm:h-8 text-crypto-green group-hover:text-crypto-gold transition-colors" />
@@ -353,9 +382,11 @@ function AppContent() {
               <div>
                 <p className="text-gray-400 text-xs sm:text-sm">Portfolio</p>
                 <p className="text-lg sm:text-2xl font-bold text-crypto-green group-hover:text-crypto-gold transition-colors">
-                  {Object.keys(cryptoConfig).length}
+                  {formatCurrency(portfolioValue || 0)}
                 </p>
-                <p className="text-xs text-gray-500 hidden sm:block">Cryptocurrencies</p>
+                <p className="text-xs text-gray-500 hidden sm:block">
+                  {Object.keys(holdings || {}).length} holdings
+                </p>
               </div>
               <Activity className="w-6 h-6 sm:w-8 sm:h-8 text-crypto-blue group-hover:text-crypto-gold transition-colors" />
             </div>

@@ -86,6 +86,7 @@ const CryptoNewsCarousel = () => {
       }
 
       const data = await response.json();
+      if (controller.signal.aborted) return;
       const articles = Array.isArray(data.results)
         ? data.results.map(normalizeClientArticle)
         : [];

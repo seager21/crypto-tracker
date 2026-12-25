@@ -7,24 +7,23 @@
  * @returns {Promise<Response>} - Fetch response
  */
 export async function fetchWithRetry(url, options = {}, timeout = 8000, retries = 3) {
-  // Create an AbortController to handle the timeout
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
-
-  // Add the signal to the options
-  const fetchOptions = {
-    ...options,
-    signal: controller.signal,
-    headers: {
-      ...options.headers,
-      'Cache-Control': 'no-cache',
-    },
-  };
-
   let lastError;
 
-  // Try the fetch with exponential backoff
+  // Try the fetch with exponential backoff. A fresh AbortController is created
+  // for every attempt so a timeout abort cannot poison later retries.
   for (let i = 0; i < retries; i++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+    const fetchOptions = {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        ...options.headers,
+        'Cache-Control': 'no-cache',
+      },
+    };
+
     try {
       const response = await fetch(url, fetchOptions);
       clearTimeout(timeoutId);
@@ -35,12 +34,15 @@ export async function fetchWithRetry(url, options = {}, timeout = 8000, retries 
 
       return response;
     } catch (error) {
+      clearTimeout(timeoutId);
       lastError = error;
 
-      // Don't retry if it was a user abort
       if (error.name === 'AbortError') {
         console.warn(`Request to ${url} timed out after ${timeout}ms`);
-        if (i === retries - 1) break;
+      }
+
+      if (i === retries - 1) {
+        break;
       }
 
       // Calculate exponential backoff delay (with jitter)
@@ -51,9 +53,6 @@ export async function fetchWithRetry(url, options = {}, timeout = 8000, retries 
       await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
-
-  // Clean up the timeout if we exit the loop
-  clearTimeout(timeoutId);
 
   // All retries failed
   console.error(`All ${retries} fetch attempts failed for ${url}`, lastError);

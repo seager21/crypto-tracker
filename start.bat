@@ -21,8 +21,8 @@ start cmd /k "npm run dev-frontend"
 
 echo.
 echo Both servers are starting!
-echo Backend: http://localhost:3000
-echo Frontend: http://localhost:5432
+echo Backend: http://localhost:4000
+echo Frontend: http://localhost:3000
 echo.
 echo Press any key to exit...
 pause > nul
