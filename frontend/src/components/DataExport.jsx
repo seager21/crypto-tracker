@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { useLocalization } from '../context/LocalizationContext';
 import { Download, FileText, FileSpreadsheet, Calendar } from 'lucide-react';
 import Papa from 'papaparse';
 import jsPDF from 'jspdf';
@@ -15,20 +16,14 @@ const DataExport = ({ cryptoConfig }) => {
     totalPnLPercentage,
     getHoldingPerformance,
   } = usePortfolio();
+  const { formatCurrency, formatDate: formatLocalizedDate, settings } = useLocalization();
 
   const [exportType, setExportType] = useState('portfolio');
   const [dateRange, setDateRange] = useState('all');
   const [format, setFormat] = useState('csv');
 
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount);
-  };
-
   const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-US');
+    return formatLocalizedDate(date, { showTime: false, timeStyle: undefined });
   };
 
   const getFilteredTransactions = () => {
@@ -101,7 +96,7 @@ const DataExport = ({ cryptoConfig }) => {
         Symbol: config?.symbol || transaction.cryptoId,
         Type: transaction.type.toUpperCase(),
         Quantity: transaction.quantity,
-        'Price (USD)': formatCurrency(transaction.price),
+        [`Price (${settings.currency})`]: formatCurrency(transaction.price),
         'Total Value': formatCurrency(transaction.quantity * transaction.price),
         Notes: transaction.notes || '',
       };

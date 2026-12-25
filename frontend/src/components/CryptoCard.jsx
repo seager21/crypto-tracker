@@ -42,9 +42,11 @@ const CryptoCard = ({
   };
 
   return (
-    <div
-      className={`crypto-card bg-gradient-to-br ${colorClasses[color]} animate-fade-in cursor-pointer relative group hover-glow`}
+    <button
+      type="button"
+      className={`crypto-card bg-gradient-to-br ${colorClasses[color]} animate-fade-in cursor-pointer relative group hover-glow w-full text-left`}
       onClick={() => onClick && onClick(cryptoId)}
+      aria-label={`View details for ${name} (${symbol})`}
     >
       {/* External link icon - hidden on mobile, visible on hover on desktop */}
       <div className="absolute top-2 sm:top-4 right-2 sm:right-4 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">
@@ -106,7 +108,7 @@ const CryptoCard = ({
           <span className="inline sm:hidden">Tap</span> to view details
         </p>
       </div>
-    </div>
+    </button>
   );
 };
 

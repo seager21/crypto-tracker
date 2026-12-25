@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { useLocalization } from '../context/LocalizationContext';
 import { Plus, DollarSign, TrendingUp, TrendingDown } from 'lucide-react';
 
 const PortfolioHoldings = ({ cryptoConfig }) => {
@@ -12,15 +13,9 @@ const PortfolioHoldings = ({ cryptoConfig }) => {
     totalPnL,
     totalPnLPercentage,
   } = usePortfolio();
+  const { formatCurrency } = useLocalization();
 
   const [showAddModal, setShowAddModal] = useState(false);
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount);
-  };
 
   const formatNumber = (num) => {
     if (num >= 1e9) return `${(num / 1e9).toFixed(2)}B`;
@@ -245,8 +240,11 @@ const AddTransactionModal = ({ onClose, onSave, cryptoConfig }) => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-gray-400 text-sm mb-2">Cryptocurrency *</label>
+            <label htmlFor="add-tx-crypto" className="block text-gray-400 text-sm mb-2">
+              Cryptocurrency *
+            </label>
             <select
+              id="add-tx-crypto"
               value={formData.cryptoId}
               onChange={(e) => setFormData({ ...formData, cryptoId: e.target.value })}
               className="w-full bg-crypto-darker border border-gray-600 rounded-lg px-3 py-2 text-white"
@@ -262,8 +260,11 @@ const AddTransactionModal = ({ onClose, onSave, cryptoConfig }) => {
           </div>
 
           <div>
-            <label className="block text-gray-400 text-sm mb-2">Transaction Type *</label>
+            <label htmlFor="add-tx-type" className="block text-gray-400 text-sm mb-2">
+              Transaction Type *
+            </label>
             <select
+              id="add-tx-type"
               value={formData.type}
               onChange={(e) => setFormData({ ...formData, type: e.target.value })}
               className="w-full bg-crypto-darker border border-gray-600 rounded-lg px-3 py-2 text-white"
@@ -275,8 +276,11 @@ const AddTransactionModal = ({ onClose, onSave, cryptoConfig }) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-gray-400 text-sm mb-2">Quantity *</label>
+              <label htmlFor="add-tx-quantity" className="block text-gray-400 text-sm mb-2">
+                Quantity *
+              </label>
               <input
+                id="add-tx-quantity"
                 type="number"
                 step="any"
                 min="0"
@@ -288,8 +292,11 @@ const AddTransactionModal = ({ onClose, onSave, cryptoConfig }) => {
               />
             </div>
             <div>
-              <label className="block text-gray-400 text-sm mb-2">Price (USD) *</label>
+              <label htmlFor="add-tx-price" className="block text-gray-400 text-sm mb-2">
+                Price (USD) *
+              </label>
               <input
+                id="add-tx-price"
                 type="number"
                 step="any"
                 min="0"
@@ -303,8 +310,11 @@ const AddTransactionModal = ({ onClose, onSave, cryptoConfig }) => {
           </div>
 
           <div>
-            <label className="block text-gray-400 text-sm mb-2">Date</label>
+            <label htmlFor="add-tx-date" className="block text-gray-400 text-sm mb-2">
+              Date
+            </label>
             <input
+              id="add-tx-date"
               type="date"
               value={formData.date}
               onChange={(e) => setFormData({ ...formData, date: e.target.value })}
@@ -313,8 +323,11 @@ const AddTransactionModal = ({ onClose, onSave, cryptoConfig }) => {
           </div>
 
           <div>
-            <label className="block text-gray-400 text-sm mb-2">Notes</label>
+            <label htmlFor="add-tx-notes" className="block text-gray-400 text-sm mb-2">
+              Notes
+            </label>
             <textarea
+              id="add-tx-notes"
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               className="w-full bg-crypto-darker border border-gray-600 rounded-lg px-3 py-2 text-white"

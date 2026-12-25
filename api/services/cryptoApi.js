@@ -12,7 +12,21 @@ dotenv.config();
 // Constants from environment variables
 const API_KEY = process.env.COINGECKO_API_KEY || '';
 const USE_PRO_API = process.env.COINGECKO_USE_PRO_API === 'true';
-const BASE_URL = USE_PRO_API ? process.env.COINGECKO_PRO_API_URL : process.env.COINGECKO_API_URL;
+const DEFAULT_PUBLIC_API_URL = 'https://api.coingecko.com/api/v3';
+const DEFAULT_PRO_API_URL = 'https://pro-api.coingecko.com/api/v3';
+const BASE_URL = USE_PRO_API
+  ? process.env.COINGECKO_PRO_API_URL || DEFAULT_PRO_API_URL
+  : process.env.COINGECKO_API_URL || DEFAULT_PUBLIC_API_URL;
+
+if (!process.env.COINGECKO_API_URL && !USE_PRO_API) {
+  console.warn(
+    `⚠️ COINGECKO_API_URL is unset; defaulting to ${DEFAULT_PUBLIC_API_URL}`
+  );
+}
+
+if (USE_PRO_API && !process.env.COINGECKO_PRO_API_URL) {
+  console.warn(`⚠️ COINGECKO_PRO_API_URL is unset; defaulting to ${DEFAULT_PRO_API_URL}`);
+}
 
 // Rate limit settings from env or defaults
 const RATE_LIMIT_REQUESTS = parseInt(process.env.COINGECKO_RATE_LIMIT_REQUESTS || '10', 10);
@@ -97,6 +111,12 @@ async function makeRequest(endpoint, params = {}, cacheTTL = CACHE_TTL.PRICES) {
     return cachedData;
   }
 
+  if (!BASE_URL) {
+    throw new Error(
+      'CoinGecko base URL is not configured. Set COINGECKO_API_URL or COINGECKO_PRO_API_URL.'
+    );
+  }
+
   // No cache hit, make the actual request with simple retry logic
   try {
     const url = `${BASE_URL}${endpoint}`;
@@ -129,8 +149,6 @@ async function makeRequest(endpoint, params = {}, cacheTTL = CACHE_TTL.PRICES) {
 
     // Cache the successful response
     cache.set(cacheKey, response.data, cacheTTL);
-
-    return response.data;
 
     return response.data;
   } catch (error) {
@@ -168,34 +186,45 @@ async function makeRequest(endpoint, params = {}, cacheTTL = CACHE_TTL.PRICES) {
 async function getCryptoPrices(coinIds = [], currency = 'usd') {
   console.log(`📊 Fetching crypto prices for ${coinIds.length} coins`);
 
-  // If using the demo service with no key, don't request too many coins at once
-  const maxCoinsPerRequest = API_KEY ? coinIds.length : Math.min(coinIds.length, 10);
-  const batchedCoinIds = coinIds.slice(0, maxCoinsPerRequest);
+  // Public CoinGecko endpoints are more reliable with smaller batches.
+  // Without an API key, fetch every requested coin in batches of 10 instead of
+  // silently dropping coins 11+.
+  const batchSize = API_KEY ? Math.max(coinIds.length, 1) : 10;
+  if (!API_KEY && coinIds.length > batchSize) {
+    console.warn(
+      `⚠️ No CoinGecko API key set; fetching ${coinIds.length} coins in batches of ${batchSize}`
+    );
+  }
 
-  const params = {
-    ids: batchedCoinIds.join(','),
-    vs_currencies: currency,
-    include_market_cap: true,
-    include_24hr_change: true,
-    include_24hr_vol: true,
-    include_last_updated_at: true,
-  };
+  const merged = {};
 
   try {
-    console.log(
-      `🔗 Making request to CoinGecko API: /simple/price for ${batchedCoinIds.join(', ')}`
-    );
-    const data = await makeRequest('/simple/price', params, CACHE_TTL.PRICES);
-    console.log(`✅ Successfully got price data for ${Object.keys(data).length} coins`);
+    for (let index = 0; index < coinIds.length; index += batchSize) {
+      const batchedCoinIds = coinIds.slice(index, index + batchSize);
+      const params = {
+        ids: batchedCoinIds.join(','),
+        vs_currencies: currency,
+        include_market_cap: true,
+        include_24hr_change: true,
+        include_24hr_vol: true,
+        include_last_updated_at: true,
+      };
 
-    // Keep a copy in stale cache for fallback with a longer TTL
-    memoryCache.put(
-      `stale:/simple/price:${JSON.stringify(params)}`,
-      data,
-      CACHE_TTL.PRICES * 5 * 1000
-    );
+      console.log(
+        `🔗 Making request to CoinGecko API: /simple/price for ${batchedCoinIds.join(', ')}`
+      );
+      const data = await makeRequest('/simple/price', params, CACHE_TTL.PRICES);
+      Object.assign(merged, data);
 
-    return data;
+      memoryCache.put(
+        `stale:/simple/price:${JSON.stringify(params)}`,
+        data,
+        CACHE_TTL.PRICES * 5 * 1000
+      );
+    }
+
+    console.log(`✅ Successfully got price data for ${Object.keys(merged).length} coins`);
+    return merged;
   } catch (error) {
     console.error('Error fetching crypto prices:', error);
 

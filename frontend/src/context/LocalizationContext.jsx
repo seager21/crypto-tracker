@@ -85,6 +85,16 @@ export const LocalizationProvider = ({ children }) => {
     localStorage.setItem('theme', settings.theme);
   }, [settings]);
 
+  // Apply the saved theme to the document root so CSS can react to it
+  useEffect(() => {
+    const theme = settings.theme === 'light' ? 'light' : 'dark';
+    const root = document.documentElement;
+    root.classList.remove('light', 'dark');
+    root.classList.add(theme);
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+  }, [settings.theme]);
+
   // Update settings
   const updateSettings = (newSettings) => {
     setSettings((prev) => ({ ...prev, ...newSettings }));

@@ -1,8 +1,21 @@
 import React, { useState } from 'react';
-import { RefreshCw, Wifi, WifiOff, Clock, Menu, X } from 'lucide-react';
+import { RefreshCw, Wifi, WifiOff, Clock, Menu, X, LogOut } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const Header = ({ isConnected, lastUpdate, onRefresh, loading = false }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { logout, currentUser } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/login');
+    } catch (error) {
+      console.error('Failed to log out:', error);
+    }
+  };
 
   const formatTime = (date) => {
     if (!date) return 'Never';
@@ -30,6 +43,9 @@ const Header = ({ isConnected, lastUpdate, onRefresh, loading = false }) => {
           <button
             className="md:hidden p-1 rounded-md text-gray-400 hover:text-white focus:outline-none"
             onClick={toggleMobileMenu}
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-header-menu"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -66,12 +82,26 @@ const Header = ({ isConnected, lastUpdate, onRefresh, loading = false }) => {
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
+
+            {currentUser && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex items-center space-x-1 py-1.5 px-3 text-sm text-gray-300 hover:text-white border border-gray-600 rounded-lg"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Logout</span>
+              </button>
+            )}
           </div>
         </div>
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden mt-4 py-4 border-t border-gray-700/50 space-y-4 animate-fade-in slide-up">
+          <div
+            id="mobile-header-menu"
+            className="md:hidden mt-4 py-4 border-t border-gray-700/50 space-y-4 animate-fade-in slide-up"
+          >
             {/* Connection Status */}
             <div className="flex items-center justify-between">
               <div className="text-sm text-gray-400">Connection Status:</div>
@@ -105,6 +135,17 @@ const Header = ({ isConnected, lastUpdate, onRefresh, loading = false }) => {
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh Data</span>
             </button>
+
+            {currentUser && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full flex items-center justify-center space-x-2 py-2 text-sm text-gray-300 hover:text-white border border-gray-600 rounded-lg"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Logout</span>
+              </button>
+            )}
           </div>
         )}
       </div>

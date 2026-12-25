@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { useLocalization } from '../context/LocalizationContext';
 import {
   Line,
   AreaChart,
@@ -33,6 +34,7 @@ const PerformanceVisualization = ({ cryptoConfig }) => {
     totalInvested,
     totalPnL,
   } = usePortfolio();
+  const { formatCurrency } = useLocalization();
   const [activeChart, setActiveChart] = useState('performance'); // performance, allocation, timeline
   const [timeRange, setTimeRange] = useState('all'); // 7d, 30d, 90d, all
 
@@ -47,13 +49,6 @@ const PerformanceVisualization = ({ cryptoConfig }) => {
     '#10B981',
     '#F97316',
   ];
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount);
-  };
 
   // Calculate portfolio performance over time
   const portfolioPerformanceData = useMemo(() => {

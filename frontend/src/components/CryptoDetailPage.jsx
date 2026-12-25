@@ -33,6 +33,7 @@ const CryptoDetailPage = ({ cryptoId, onBack }) => {
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('7');
   const [error, setError] = useState(null);
+  const [historyError, setHistoryError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
@@ -75,6 +76,7 @@ const CryptoDetailPage = ({ cryptoId, onBack }) => {
   const fetchHistoricalData = async () => {
     try {
       setLoading(true);
+      setHistoryError(null);
 
       const headers = {};
       if (auth.currentUser) {
@@ -104,16 +106,28 @@ const CryptoDetailPage = ({ cryptoId, onBack }) => {
 
       setHistoricalData(chartData);
       setLoading(false);
-    } catch (error) {
-      console.error('Failed to fetch historical data:', error);
+    } catch (historyFetchError) {
+      console.error('Failed to fetch historical data:', historyFetchError);
+      setHistoricalData([]);
       setLoading(false);
-      // Don't set error for historical data, just show empty chart
+
+      const message = historyFetchError?.message || '';
+      if (message.includes('401') || message.includes('403')) {
+        setHistoryError(
+          'Unable to load historical data. Sign in is required to view price history.'
+        );
+      } else {
+        setHistoryError(
+          `Unable to load historical data${message ? `: ${message}` : '. Please try again.'}`
+        );
+      }
     }
   };
 
   const retryFetch = () => {
     setRetryCount(0);
     setError(null);
+    setHistoryError(null);
     fetchDetailData();
     fetchHistoricalData();
   };
@@ -367,8 +381,24 @@ const CryptoDetailPage = ({ cryptoId, onBack }) => {
                 <div className="h-80 flex items-center justify-center">
                   <div className="text-center">
                     <BarChart3 className="w-12 h-12 text-gray-500 mx-auto mb-4" />
-                    <p className="text-gray-400">No historical data available</p>
-                    <p className="text-gray-500 text-sm">Try selecting a different time range</p>
+                    {historyError ? (
+                      <>
+                        <p className="text-crypto-red">{historyError}</p>
+                        <button
+                          type="button"
+                          onClick={retryFetch}
+                          className="mt-4 inline-flex items-center space-x-2 bg-crypto-blue hover:bg-crypto-blue/80 text-white px-4 py-2 rounded-lg transition-colors"
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                          <span>Retry</span>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-gray-400">No historical data available</p>
+                        <p className="text-gray-500 text-sm">Try selecting a different time range</p>
+                      </>
+                    )}
                   </div>
                 </div>
               )}

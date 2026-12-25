@@ -3,9 +3,36 @@
 @tailwind utilities;
 
 @layer base {
+  html.dark,
+  html.dark body {
+    @apply bg-crypto-darker text-white;
+  }
+
+  html.light,
+  html.light body {
+    @apply bg-gray-100 text-gray-900;
+  }
+
   body {
     @apply bg-crypto-darker text-white;
   }
+}
+
+html.light .card {
+  @apply bg-white border-gray-200 text-gray-900 shadow-md;
+}
+
+html.light .crypto-card {
+  @apply text-gray-900;
+}
+
+html.light header {
+  @apply bg-white/90 border-gray-200;
+}
+
+html.light .text-gray-400,
+html.light .text-gray-500 {
+  color: #4b5563;
 }
 
 @layer components {
