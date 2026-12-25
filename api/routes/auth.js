@@ -1,45 +1,74 @@
 const express = require('express');
-const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
 const dotenv = require('dotenv');
-const { admin, db, auth } = require('../firebase/admin');
+const { admin, db, isFirebaseReady } = require('../firebase/admin');
 
 dotenv.config();
 const router = express.Router();
 
+function extractIdToken(req) {
+  if (req.body && typeof req.body.idToken === 'string' && req.body.idToken.trim()) {
+    return req.body.idToken.trim();
+  }
+
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.split(' ')[1];
+    if (token) {
+      return token;
+    }
+  }
+
+  return null;
+}
+
+function firebaseUnavailable(res) {
+  return res.status(503).json({
+    success: false,
+    message: 'Authentication service unavailable',
+  });
+}
+
+async function verifyFirebaseIdToken(idToken) {
+  return admin.auth().verifyIdToken(idToken);
+}
+
 // Register user
 router.post('/register', async (req, res) => {
   try {
+    if (!isFirebaseReady()) {
+      return firebaseUnavailable(res);
+    }
+
     const { email, password, displayName } = req.body;
 
     // Validation
     if (!email || !password || !displayName) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        message: 'Please provide all required fields: email, password, displayName' 
+        message: 'Please provide all required fields: email, password, displayName',
       });
     }
 
     if (password.length < 6) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        message: 'Password must be at least 6 characters long' 
+        message: 'Password must be at least 6 characters long',
       });
     }
 
     if (!email.includes('@')) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        message: 'Please provide a valid email address' 
+        message: 'Please provide a valid email address',
       });
     }
 
     try {
       // Check if user already exists
       await admin.auth().getUserByEmail(email);
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        message: 'Email already in use' 
+        message: 'Email already in use',
       });
     } catch (error) {
       if (error.code !== 'auth/user-not-found') {
@@ -89,21 +118,9 @@ router.post('/register', async (req, res) => {
 
     await db.collection('users').doc(userRecord.uid).set(userData);
 
-    // Generate JWT token
-    const token = jwt.sign(
-      { 
-        uid: userRecord.uid, 
-        email, 
-        displayName 
-      }, 
-      process.env.JWT_SECRET || 'fallback-secret-key',
-      { expiresIn: '7d' }
-    );
-
     res.status(201).json({
       success: true,
-      message: 'User registered successfully',
-      token,
+      message: 'User registered successfully. Sign in with Firebase to obtain an ID token.',
       user: {
         uid: userRecord.uid,
         email,
@@ -130,73 +147,65 @@ router.post('/register', async (req, res) => {
       message = error.message;
     }
 
-    res.status(statusCode).json({ 
+    res.status(statusCode).json({
       success: false,
-      message 
+      message,
     });
   }
 });
 
-// Login user
+// Login user by verifying a Firebase ID token issued after client-side sign-in
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const idToken = extractIdToken(req);
 
-    if (!email || !password) {
-      return res.status(400).json({ 
+    // Email-only, password-only, or missing token must never issue credentials
+    if (!idToken) {
+      return res.status(401).json({
         success: false,
-        message: 'Please provide email and password' 
+        message: 'A valid Firebase ID token is required',
       });
     }
 
+    if (!isFirebaseReady()) {
+      return firebaseUnavailable(res);
+    }
+
+    let decoded;
     try {
-      // Get user by email
-      const userRecord = await admin.auth().getUserByEmail(email);
-
-      // Note: Firebase Admin SDK doesn't verify passwords
-      // Password verification should be done on the client side with Firebase SDK
-      // Or implement a custom token for server-side verification
-
-      // Generate JWT token
-      const token = jwt.sign(
-        {
-          uid: userRecord.uid,
-          email: userRecord.email,
-          displayName: userRecord.displayName,
-        },
-        process.env.JWT_SECRET || 'fallback-secret-key',
-        { expiresIn: '7d' }
-      );
-
-      // Get user data from Firestore
-      const userDoc = await db.collection('users').doc(userRecord.uid).get();
-      const userData = userDoc.exists ? userDoc.data() : {};
-
-      res.json({
-        success: true,
-        message: 'Login successful',
-        token,
-        user: {
-          uid: userRecord.uid,
-          email: userRecord.email,
-          displayName: userRecord.displayName,
-          photoURL: userRecord.photoURL || null,
-        },
-      });
+      decoded = await verifyFirebaseIdToken(idToken);
     } catch (error) {
-      if (error.code === 'auth/user-not-found') {
-        return res.status(401).json({ 
-          success: false,
-          message: 'Invalid email or password' 
-        });
-      }
-      throw error;
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired Firebase ID token',
+      });
     }
+
+    const userRecord = await admin.auth().getUser(decoded.uid);
+    let userData = {};
+    try {
+      const userDoc = await db.collection('users').doc(decoded.uid).get();
+      userData = userDoc.exists ? userDoc.data() : {};
+    } catch (error) {
+      console.error('Login user data lookup error:', error);
+    }
+
+    res.json({
+      success: true,
+      message: 'Login successful',
+      user: {
+        uid: userRecord.uid,
+        email: userRecord.email,
+        displayName: userRecord.displayName,
+        photoURL: userRecord.photoURL || null,
+      },
+      userData,
+    });
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: 'Server error during login' 
+      message: 'Server error during login',
     });
   }
 });
@@ -212,17 +221,36 @@ router.post('/logout', (req, res) => {
 // Get current user info
 router.get('/me', async (req, res) => {
   try {
-    const token = req.headers.authorization?.split('Bearer ')[1];
-    if (!token) {
-      return res.status(401).json({ 
+    const idToken = extractIdToken(req);
+    if (!idToken) {
+      return res.status(401).json({
         success: false,
-        message: 'No token provided' 
+        message: 'No token provided',
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret-key');
+    if (!isFirebaseReady()) {
+      return firebaseUnavailable(res);
+    }
+
+    let decoded;
+    try {
+      decoded = await verifyFirebaseIdToken(idToken);
+    } catch (error) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired token',
+      });
+    }
+
     const userRecord = await admin.auth().getUser(decoded.uid);
-    const userDoc = await db.collection('users').doc(decoded.uid).get();
+    let userData = null;
+    try {
+      const userDoc = await db.collection('users').doc(decoded.uid).get();
+      userData = userDoc.exists ? userDoc.data() : null;
+    } catch (error) {
+      console.error('Get user data lookup error:', error);
+    }
 
     res.json({
       success: true,
@@ -232,13 +260,13 @@ router.get('/me', async (req, res) => {
         displayName: userRecord.displayName,
         photoURL: userRecord.photoURL,
       },
-      userData: userDoc.exists ? userDoc.data() : null,
+      userData,
     });
   } catch (error) {
     console.error('Get user error:', error);
-    res.status(401).json({ 
+    res.status(500).json({
       success: false,
-      message: 'Invalid or expired token' 
+      message: 'Server error while loading user',
     });
   }
 });
