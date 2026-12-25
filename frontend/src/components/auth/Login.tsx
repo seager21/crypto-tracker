@@ -18,7 +18,7 @@ const Login: React.FC = () => {
       await login(email, password);
       toast.success('Login successful!');
       navigate('/dashboard');
-    } catch (error) {
+    } catch {
       toast.error('Failed to log in. Please check your credentials.');
     } finally {
       setIsLoading(false);
@@ -32,7 +32,7 @@ const Login: React.FC = () => {
       await loginWithGoogle();
       toast.success('Login successful!');
       navigate('/dashboard');
-    } catch (error) {
+    } catch {
       toast.error('Google sign-in failed. Please try again.');
     } finally {
       setIsLoading(false);
@@ -146,7 +146,7 @@ const Login: React.FC = () => {
 
         <div className="text-center mt-4">
           <p className="text-gray-400">
-            Don't have an account?{' '}
+            Don&apos;t have an account?{' '}
             <Link to="/register" className="text-blue-400 hover:text-blue-300 font-medium">
               Sign up Here
             </Link>

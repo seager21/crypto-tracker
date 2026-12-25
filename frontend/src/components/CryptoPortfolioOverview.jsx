@@ -1,15 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Search,
-  Filter,
-  SortAsc,
-  SortDesc,
-  Grid,
-  List,
-  Star,
-  TrendingUp,
-  TrendingDown,
-} from 'lucide-react';
+import { Search, SortAsc, SortDesc, Grid, List, TrendingUp, TrendingDown } from 'lucide-react';
 
 const CryptoPortfolioOverview = ({ cryptoData, cryptoConfig, onCryptoClick }) => {
   const [searchTerm, setSearchTerm] = useState('');

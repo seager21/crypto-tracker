@@ -1,12 +1,7 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES } from '../i18n';
-import {
-  convertCurrency,
-  formatCurrencyAmount,
-  CURRENCY_INFO,
-  getCurrencySymbol,
-} from '../utils/currencyConverter';
+import { convertCurrency, CURRENCY_INFO, getCurrencySymbol } from '../utils/currencyConverter';
 
 // Define supported currencies
 export const CURRENCIES = CURRENCY_INFO;
@@ -130,7 +125,7 @@ export const LocalizationProvider = ({ children }) => {
           maximumFractionDigits: 2,
         }).format(convertedAmount);
       }
-    } catch (error) {
+    } catch {
       // Fallback formatting
       const symbol = getCurrencySymbol(targetCurrency);
       return `${symbol}${convertedAmount.toFixed(2)}`;
@@ -166,7 +161,7 @@ export const LocalizationProvider = ({ children }) => {
       }
 
       return new Intl.DateTimeFormat(settings.language, formatOptions).format(date);
-    } catch (error) {
+    } catch {
       // Fallback to simple formatting
       return date.toLocaleString(settings.language);
     }
@@ -192,7 +187,7 @@ export const LocalizationProvider = ({ children }) => {
       const parts = formatter.formatToParts(now);
       const timeZonePart = parts.find((part) => part.type === 'timeZoneName');
       return timeZonePart ? timeZonePart.value : '';
-    } catch (error) {
+    } catch {
       return '';
     }
   };

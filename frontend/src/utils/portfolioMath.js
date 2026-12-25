@@ -11,7 +11,13 @@ export function calculateHoldings(transactions) {
     const quantity = Number(transaction.quantity);
     const price = Number(transaction.price);
 
-    if (!cryptoId || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(price) || price < 0) {
+    if (
+      !cryptoId ||
+      !Number.isFinite(quantity) ||
+      quantity <= 0 ||
+      !Number.isFinite(price) ||
+      price < 0
+    ) {
       return;
     }
 
