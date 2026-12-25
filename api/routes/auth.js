@@ -29,7 +29,7 @@ function firebaseUnavailable(res) {
 }
 
 async function verifyFirebaseIdToken(idToken) {
-  return admin.auth().verifyIdToken(idToken);
+  return admin.auth().verifyIdToken(idToken, true);
 }
 
 // Register user

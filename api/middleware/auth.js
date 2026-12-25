@@ -46,7 +46,7 @@ const authenticate = async (req, res, next) => {
   }
 
   try {
-    const decoded = await admin.auth().verifyIdToken(token);
+    const decoded = await admin.auth().verifyIdToken(token, true);
     req.user = decoded;
     next();
   } catch (error) {
