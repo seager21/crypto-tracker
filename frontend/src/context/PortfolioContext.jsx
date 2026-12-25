@@ -5,6 +5,7 @@ import {
   portfolioReducer,
   shouldPersistPortfolio,
   validateTransaction,
+  validateTransactionDeletion,
 } from '../utils/portfolioMath';
 
 export { portfolioReducer };
@@ -85,10 +86,18 @@ export const PortfolioProvider = ({ children }) => {
     [state.transactions]
   );
 
-  const deleteTransaction = useCallback((transactionId) => {
-    dispatch({ type: PORTFOLIO_ACTIONS.DELETE_TRANSACTION, payload: transactionId });
-    return { ok: true };
-  }, []);
+  const deleteTransaction = useCallback(
+    (transactionId) => {
+      const deletionCheck = validateTransactionDeletion(transactionId, state.transactions);
+      if (!deletionCheck.ok) {
+        return deletionCheck;
+      }
+
+      dispatch({ type: PORTFOLIO_ACTIONS.DELETE_TRANSACTION, payload: transactionId });
+      return { ok: true };
+    },
+    [state.transactions]
+  );
 
   const updateMarketData = useCallback((marketData) => {
     dispatch({ type: PORTFOLIO_ACTIONS.UPDATE_MARKET_DATA, payload: marketData });

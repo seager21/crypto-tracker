@@ -75,8 +75,7 @@ export function recomputePortfolioTotals(transactions, marketData) {
   };
 }
 
-export function validateTransaction(transaction, existingTransactions = [], options = {}) {
-  const { ignoreId } = options;
+export function validateTransactionFields(transaction) {
   const quantity = Number(transaction?.quantity);
   const price = Number(transaction?.price);
   const type = transaction?.type;
@@ -98,19 +97,63 @@ export function validateTransaction(transaction, existingTransactions = [], opti
     return { ok: false, error: 'Price must be 0 or greater' };
   }
 
-  if (type === 'sell') {
-    const relevantTransactions = ignoreId
-      ? existingTransactions.filter((item) => item.id !== ignoreId)
-      : existingTransactions;
-    const holdings = calculateHoldings(relevantTransactions);
-    const heldQuantity = holdings[cryptoId]?.quantity || 0;
+  return { ok: true, quantity, price };
+}
 
-    if (quantity > heldQuantity + 1e-12) {
+export function validateTransactionHistory(transactions = []) {
+  const balances = {};
+
+  for (const transaction of transactions) {
+    const fieldCheck = validateTransactionFields(transaction);
+    if (!fieldCheck.ok) {
+      return fieldCheck;
+    }
+
+    const { cryptoId, type } = transaction;
+    if (!balances[cryptoId]) {
+      balances[cryptoId] = 0;
+    }
+
+    if (type === 'buy') {
+      balances[cryptoId] += fieldCheck.quantity;
+    } else if (fieldCheck.quantity > balances[cryptoId] + 1e-12) {
       return { ok: false, error: 'Cannot sell more than the current holding quantity' };
+    } else {
+      balances[cryptoId] -= fieldCheck.quantity;
     }
   }
 
-  return { ok: true, quantity, price };
+  return { ok: true };
+}
+
+export function validateTransaction(transaction, existingTransactions = [], options = {}) {
+  const { ignoreId } = options;
+  const fieldCheck = validateTransactionFields(transaction);
+  if (!fieldCheck.ok) {
+    return fieldCheck;
+  }
+
+  const proposedTransaction = {
+    ...transaction,
+    quantity: fieldCheck.quantity,
+    price: fieldCheck.price,
+  };
+
+  const proposedHistory = ignoreId
+    ? existingTransactions.map((item) => (item.id === ignoreId ? proposedTransaction : item))
+    : [...existingTransactions, proposedTransaction];
+
+  const historyCheck = validateTransactionHistory(proposedHistory);
+  if (!historyCheck.ok) {
+    return historyCheck;
+  }
+
+  return fieldCheck;
+}
+
+export function validateTransactionDeletion(transactionId, existingTransactions = []) {
+  const proposedHistory = existingTransactions.filter((item) => item.id !== transactionId);
+  return validateTransactionHistory(proposedHistory);
 }
 
 export const PORTFOLIO_ACTIONS = {
@@ -183,6 +226,11 @@ export function portfolioReducer(state, action) {
     }
 
     case PORTFOLIO_ACTIONS.DELETE_TRANSACTION: {
+      const deletionCheck = validateTransactionDeletion(action.payload, state.transactions);
+      if (!deletionCheck.ok) {
+        return state;
+      }
+
       const filteredTransactions = state.transactions.filter(
         (transaction) => transaction.id !== action.payload
       );

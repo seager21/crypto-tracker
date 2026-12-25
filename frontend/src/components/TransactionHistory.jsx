@@ -69,7 +69,10 @@ const TransactionHistory = ({ cryptoConfig }) => {
 
   const handleDelete = (transactionId) => {
     if (window.confirm('Are you sure you want to delete this transaction?')) {
-      deleteTransaction(transactionId);
+      const result = deleteTransaction(transactionId);
+      if (result && result.ok === false) {
+        alert(result.error);
+      }
     }
   };
 
