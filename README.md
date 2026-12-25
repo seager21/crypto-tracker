@@ -271,21 +271,34 @@ npm run lint
 npm run format
 ```
 
-## Deploying on Vercel
+## Deployment
 
-### Install Vercel CLI
+This repository is the intended replacement for the current public demo host. Do **not** overwrite a live production deployment until the owner explicitly switches the Vercel project to this repo.
+
+Socket.io needs a persistent HTTP server. Vercel serverless functions cannot keep Socket.io connections open, so the Express + Socket.io backend should **not** be deployed as Vercel serverless.
+
+### Recommended split
+
+1. **Backend (Express + Socket.io):** host on a persistent Node process such as Railway, Render, or Fly.io.
+   - Start command: `npm start` (runs `node api/index.js` on port `4000` unless `PORT` is set).
+   - Set backend environment variables from `.env.example` (`COINGECKO_*`, `NEWSDATA_API_KEY`, Firebase Admin credentials, and so on). Never commit `.env` files or service-account JSON.
+2. **Frontend (Vite SPA):** host `frontend/` on Vercel or Netlify.
+   - If the Vercel project root is the repository root, the root `vercel.json` builds `frontend/` and serves `frontend/dist` with SPA rewrites.
+   - If the Vercel project root is `frontend/`, `frontend/vercel.json` provides the SPA rewrite to `index.html`.
+   - Set `VITE_API_URL` to the backend origin, for example `https://crypto-tracker-api.example.com` (no trailing slash and no `/api` suffix).
+   - Also set the `VITE_FIREBASE_*` client variables.
+
+### Local development
 
 ```sh
-npm install -g vercel
+# terminal 1 — API + Socket.io
+npm start
+
+# terminal 2 — Vite app on http://localhost:3000
+cd frontend && npm run dev
 ```
 
-### Deploy
-
-```sh
-vercel
-```
-
-This will provide a live URL for your API and frontend.
+Leave `VITE_API_URL` empty in local development. The Vite proxy forwards `/api` and `/socket.io` to `http://localhost:4000` without stripping the `/api` prefix.
 
 ## TypeScript Configuration
 

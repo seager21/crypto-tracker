@@ -1,164 +1,23 @@
-import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useState, useCallback } from 'react';
+import {
+  PORTFOLIO_ACTIONS,
+  initialPortfolioState,
+  portfolioReducer,
+  shouldPersistPortfolio,
+  validateTransaction,
+} from '../utils/portfolioMath';
+
+export { portfolioReducer };
 
 // Portfolio context
 const PortfolioContext = createContext();
 
-// Action types
-const PORTFOLIO_ACTIONS = {
-  ADD_TRANSACTION: 'ADD_TRANSACTION',
-  UPDATE_TRANSACTION: 'UPDATE_TRANSACTION',
-  DELETE_TRANSACTION: 'DELETE_TRANSACTION',
-  SET_HOLDINGS: 'SET_HOLDINGS',
-  UPDATE_MARKET_DATA: 'UPDATE_MARKET_DATA',
-  LOAD_PORTFOLIO: 'LOAD_PORTFOLIO',
-  RESET_PORTFOLIO: 'RESET_PORTFOLIO',
-};
-
-// Initial state
-const initialState = {
-  transactions: [],
-  holdings: {},
-  marketData: {},
-  portfolioValue: 0,
-  totalInvested: 0,
-  totalPnL: 0,
-  totalPnLPercentage: 0,
-  lastUpdated: null,
-};
-
-// Portfolio reducer
-const portfolioReducer = (state, action) => {
-  switch (action.type) {
-    case PORTFOLIO_ACTIONS.ADD_TRANSACTION: {
-      const newTransactions = [...state.transactions, action.payload];
-      return {
-        ...state,
-        transactions: newTransactions,
-        holdings: calculateHoldings(newTransactions),
-      };
-    }
-
-    case PORTFOLIO_ACTIONS.UPDATE_TRANSACTION: {
-      const updatedTransactions = state.transactions.map((transaction) =>
-        transaction.id === action.payload.id ? action.payload : transaction
-      );
-      return {
-        ...state,
-        transactions: updatedTransactions,
-        holdings: calculateHoldings(updatedTransactions),
-      };
-    }
-
-    case PORTFOLIO_ACTIONS.DELETE_TRANSACTION: {
-      const filteredTransactions = state.transactions.filter(
-        (transaction) => transaction.id !== action.payload
-      );
-      return {
-        ...state,
-        transactions: filteredTransactions,
-        holdings: calculateHoldings(filteredTransactions),
-      };
-    }
-
-    case PORTFOLIO_ACTIONS.UPDATE_MARKET_DATA: {
-      const updatedState = {
-        ...state,
-        marketData: action.payload,
-        lastUpdated: new Date(),
-      };
-
-      // Recalculate portfolio metrics with new market data
-      const portfolioMetrics = calculatePortfolioMetrics(
-        updatedState.holdings,
-        updatedState.transactions,
-        action.payload
-      );
-
-      return {
-        ...updatedState,
-        ...portfolioMetrics,
-      };
-    }
-
-    case PORTFOLIO_ACTIONS.LOAD_PORTFOLIO:
-      return {
-        ...state,
-        ...action.payload,
-      };
-
-    case PORTFOLIO_ACTIONS.RESET_PORTFOLIO:
-      return initialState;
-
-    default:
-      return state;
-  }
-};
-
-// Helper function to calculate holdings from transactions
-const calculateHoldings = (transactions) => {
-  const holdings = {};
-
-  transactions.forEach((transaction) => {
-    const { cryptoId, type, quantity } = transaction;
-
-    if (!holdings[cryptoId]) {
-      holdings[cryptoId] = {
-        quantity: 0,
-        averagePrice: 0,
-        totalInvested: 0,
-        transactions: [],
-      };
-    }
-
-    holdings[cryptoId].transactions.push(transaction);
-
-    if (type === 'buy') {
-      const currentTotal = holdings[cryptoId].quantity * holdings[cryptoId].averagePrice;
-      const newTotal = currentTotal + quantity * transaction.price;
-      holdings[cryptoId].quantity += quantity;
-      holdings[cryptoId].averagePrice = newTotal / holdings[cryptoId].quantity;
-      holdings[cryptoId].totalInvested += quantity * transaction.price;
-    } else if (type === 'sell') {
-      holdings[cryptoId].quantity -= quantity;
-      holdings[cryptoId].totalInvested -= quantity * holdings[cryptoId].averagePrice;
-
-      // Remove holding if quantity reaches 0
-      if (holdings[cryptoId].quantity <= 0) {
-        delete holdings[cryptoId];
-      }
-    }
-  });
-
-  return holdings;
-};
-
-// Helper function to calculate portfolio metrics
-const calculatePortfolioMetrics = (holdings, transactions, marketData) => {
-  let portfolioValue = 0;
-  let totalInvested = 0;
-
-  Object.entries(holdings).forEach(([cryptoId, holding]) => {
-    const currentPrice = marketData[cryptoId]?.usd || 0;
-    const holdingValue = holding.quantity * currentPrice;
-
-    portfolioValue += holdingValue;
-    totalInvested += holding.totalInvested;
-  });
-
-  const totalPnL = portfolioValue - totalInvested;
-  const totalPnLPercentage = totalInvested > 0 ? (totalPnL / totalInvested) * 100 : 0;
-
-  return {
-    portfolioValue,
-    totalInvested,
-    totalPnL,
-    totalPnLPercentage,
-  };
-};
+const initialState = initialPortfolioState;
 
 // Portfolio Provider component
 export const PortfolioProvider = ({ children }) => {
   const [state, dispatch] = useReducer(portfolioReducer, initialState);
+  const [hasHydrated, setHasHydrated] = useState(false);
 
   // Load portfolio from localStorage on mount
   useEffect(() => {
@@ -171,38 +30,73 @@ export const PortfolioProvider = ({ children }) => {
         console.error('Error loading portfolio from localStorage:', error);
       }
     }
+    setHasHydrated(true);
   }, []);
 
-  // Save portfolio to localStorage whenever state changes
+  // Save portfolio to localStorage whenever state changes, but never before hydration.
+  // This prevents the initial empty state from overwriting saved data, including under StrictMode.
   useEffect(() => {
+    if (!shouldPersistPortfolio(hasHydrated)) {
+      return;
+    }
     localStorage.setItem('cryptoPortfolio', JSON.stringify(state));
-  }, [state]);
+  }, [state, hasHydrated]);
 
   // Portfolio actions
-  const addTransaction = (transaction) => {
-    const newTransaction = {
-      ...transaction,
-      id: Date.now().toString(),
-      timestamp: new Date(),
-    };
-    dispatch({ type: PORTFOLIO_ACTIONS.ADD_TRANSACTION, payload: newTransaction });
-  };
+  const addTransaction = useCallback(
+    (transaction) => {
+      const validation = validateTransaction(transaction, state.transactions);
+      if (!validation.ok) {
+        return validation;
+      }
 
-  const updateTransaction = (transaction) => {
-    dispatch({ type: PORTFOLIO_ACTIONS.UPDATE_TRANSACTION, payload: transaction });
-  };
+      const newTransaction = {
+        ...transaction,
+        quantity: validation.quantity,
+        price: validation.price,
+        id: Date.now().toString(),
+        timestamp: new Date(),
+      };
+      dispatch({ type: PORTFOLIO_ACTIONS.ADD_TRANSACTION, payload: newTransaction });
+      return { ok: true };
+    },
+    [state.transactions]
+  );
 
-  const deleteTransaction = (transactionId) => {
+  const updateTransaction = useCallback(
+    (transaction) => {
+      const validation = validateTransaction(transaction, state.transactions, {
+        ignoreId: transaction.id,
+      });
+      if (!validation.ok) {
+        return validation;
+      }
+
+      dispatch({
+        type: PORTFOLIO_ACTIONS.UPDATE_TRANSACTION,
+        payload: {
+          ...transaction,
+          quantity: validation.quantity,
+          price: validation.price,
+        },
+      });
+      return { ok: true };
+    },
+    [state.transactions]
+  );
+
+  const deleteTransaction = useCallback((transactionId) => {
     dispatch({ type: PORTFOLIO_ACTIONS.DELETE_TRANSACTION, payload: transactionId });
-  };
+    return { ok: true };
+  }, []);
 
-  const updateMarketData = (marketData) => {
+  const updateMarketData = useCallback((marketData) => {
     dispatch({ type: PORTFOLIO_ACTIONS.UPDATE_MARKET_DATA, payload: marketData });
-  };
+  }, []);
 
-  const resetPortfolio = () => {
+  const resetPortfolio = useCallback(() => {
     dispatch({ type: PORTFOLIO_ACTIONS.RESET_PORTFOLIO });
-  };
+  }, []);
 
   // Calculate holding performance for a specific crypto
   const getHoldingPerformance = (cryptoId) => {
@@ -248,6 +142,7 @@ export const PortfolioProvider = ({ children }) => {
 
   const value = {
     ...state,
+    hasHydrated,
     addTransaction,
     updateTransaction,
     deleteTransaction,

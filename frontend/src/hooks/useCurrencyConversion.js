@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocalization } from '../context/LocalizationContext';
+import { apiUrl } from '../utils/apiBase';
 
 /**
  * Custom hook for currency conversion in the application
@@ -18,7 +19,7 @@ export function useCurrencyConversion() {
         setLoading(true);
         setError(null);
 
-        const response = await fetch('http://localhost:4000/api/currency/rates');
+        const response = await fetch(apiUrl('/api/currency/rates'));
 
         if (!response.ok) {
           throw new Error(`HTTP Error: ${response.status}`);

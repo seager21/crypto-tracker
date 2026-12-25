@@ -14,16 +14,69 @@ const newsCache = new NodeCache({
   checkperiod: 300,
 });
 
+function toIsoDate(value) {
+  if (value == null || value === '') {
+    return null;
+  }
+
+  if (typeof value === 'number') {
+    const milliseconds = value < 1e12 ? value * 1000 : value;
+    const date = new Date(milliseconds);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/**
+ * Canonical news article shape shared with the frontend carousel.
+ * @param {Object} article
+ * @param {{ isMock?: boolean }} [options]
+ */
+function normalizeNewsArticle(article = {}, { isMock = false } = {}) {
+  const publishedAt =
+    toIsoDate(article.publishedAt) ||
+    toIsoDate(article.published_on) ||
+    toIsoDate(article.pubDate) ||
+    null;
+
+  const tags = Array.isArray(article.tags)
+    ? article.tags
+    : Array.isArray(article.keywords)
+      ? article.keywords
+      : [];
+
+  return {
+    id: article.id || article.article_id || String(Math.random()),
+    title: article.title || 'No Title',
+    url: article.url || article.link || '',
+    imageUrl: article.imageUrl || article.imageurl || article.image_url || null,
+    source: article.source || article.source_name || article.source_id || 'News',
+    publishedAt,
+    description: article.description || article.body || article.content || '',
+    tags,
+    isMock: Boolean(isMock || article.isMock),
+  };
+}
+
+function buildNewsPayload(articles, isMock) {
+  return {
+    articles: articles.map((article) => normalizeNewsArticle(article, { isMock })),
+    isMock: Boolean(isMock),
+  };
+}
+
 /**
  * Fetch cryptocurrency news from NewsData.io API
  * @param {Object} options - Options for fetching news
  * @param {number} options.limit - Number of news articles to fetch
  * @param {string} options.language - Language code (e.g., 'en')
  * @param {string} options.region - News region (e.g., 'us', 'global')
- * @returns {Promise<Array>} - Array of news articles
+ * @returns {Promise<{ articles: Array, isMock: boolean }>}
  */
 async function fetchCryptoNews({ limit = 10, language = 'en', region = 'global' } = {}) {
-  const cacheKey = `crypto-news:${limit}:${language}:${region}`;
+  const cacheKey = `crypto-news:v2:${limit}:${language}:${region}`;
 
   // Check cache first
   const cachedNews = newsCache.get(cacheKey);
@@ -37,7 +90,9 @@ async function fetchCryptoNews({ limit = 10, language = 'en', region = 'global' 
 
   if (useMockData) {
     console.log('⚠️ Using mock news data (API key missing or mock mode enabled)');
-    return getMockNewsData(limit);
+    const payload = buildNewsPayload(getMockNewsData(limit), true);
+    newsCache.set(cacheKey, payload);
+    return payload;
   }
 
   try {
@@ -79,24 +134,28 @@ async function fetchCryptoNews({ limit = 10, language = 'en', region = 'global' 
     });
 
     if (response.data && response.data.results) {
-      // Transform the news data to match our app's format
-      const newsArticles = response.data.results.map((article) => ({
-        id: article.article_id || String(Math.random()),
-        title: article.title || 'No Title',
-        body: article.description || article.content || 'No description available',
-        url: article.link,
-        imageurl: article.image_url || null,
-        source: article.source_id || article.source_name || 'NewsData.io',
-        published_on: Math.floor(new Date(article.pubDate).getTime() / 1000),
-        tags: extractTags(article),
-        full_content: article.content || article.description || 'No content available',
-      }));
+      // Transform the news data to the canonical frontend contract
+      const newsArticles = response.data.results.map((article) =>
+        normalizeNewsArticle(
+          {
+            id: article.article_id || String(Math.random()),
+            title: article.title || 'No Title',
+            url: article.link,
+            imageUrl: article.image_url || null,
+            source: article.source_name || article.source_id || 'NewsData.io',
+            publishedAt: article.pubDate,
+            description: article.description || article.content || 'No description available',
+            tags: extractTags(article),
+          },
+          { isMock: false }
+        )
+      );
 
-      // Cache the news data
-      newsCache.set(cacheKey, newsArticles);
+      const payload = { articles: newsArticles, isMock: false };
+      newsCache.set(cacheKey, payload);
 
       console.log(`✅ Successfully fetched ${newsArticles.length} crypto news articles`);
-      return newsArticles;
+      return payload;
     } else {
       throw new Error('Invalid response format from NewsData.io API');
     }
@@ -280,7 +339,7 @@ function getMockNewsData(limit = 10) {
   ];
 
   // Return the requested number of mock articles (or all if limit > available)
-  return mockNews.slice(0, limit);
+  return mockNews.slice(0, limit).map((article) => normalizeNewsArticle(article, { isMock: true }));
 }
 
-module.exports = { fetchCryptoNews };
+module.exports = { fetchCryptoNews, normalizeNewsArticle };

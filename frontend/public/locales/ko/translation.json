@@ -117,7 +117,9 @@
       "eu": "유럽",
       "africa": "아프리카",
       "asia": "아시아"
-    }
+    },
+    "noImageAvailable": "사용 가능한 이미지가 없습니다",
+    "mockNotice": "실시간 기사를 불러올 수 없어 샘플 뉴스를 표시합니다."
   },
   "settings": {
     "title": "설정",

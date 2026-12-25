@@ -74,7 +74,11 @@ const TransactionHistory = ({ cryptoConfig }) => {
   };
 
   const handleSaveEdit = (updatedTransaction) => {
-    updateTransaction(updatedTransaction);
+    const result = updateTransaction(updatedTransaction);
+    if (result && result.ok === false) {
+      alert(result.error);
+      return;
+    }
     setEditingTransaction(null);
   };
 
@@ -306,7 +310,7 @@ const EditTransactionModal = ({ transaction, onClose, onSave, cryptoConfig }) =>
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!formData.cryptoId || !formData.quantity || !formData.price) {
+    if (!formData.cryptoId || formData.quantity === '' || formData.price === '') {
       alert('Please fill in all required fields');
       return;
     }
@@ -359,6 +363,7 @@ const EditTransactionModal = ({ transaction, onClose, onSave, cryptoConfig }) =>
               <input
                 type="number"
                 step="any"
+                min="0"
                 value={formData.quantity}
                 onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
                 className="w-full bg-crypto-darker border border-gray-600 rounded-lg px-3 py-2 text-white"
@@ -370,6 +375,7 @@ const EditTransactionModal = ({ transaction, onClose, onSave, cryptoConfig }) =>
               <input
                 type="number"
                 step="any"
+                min="0"
                 value={formData.price}
                 onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                 className="w-full bg-crypto-darker border border-gray-600 rounded-lg px-3 py-2 text-white"

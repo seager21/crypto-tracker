@@ -117,7 +117,9 @@
       "eu": "Europe",
       "africa": "Africa",
       "asia": "Asia"
-    }
+    },
+    "noImageAvailable": "No image available",
+    "mockNotice": "Showing sample news because live articles are unavailable."
   },
   "settings": {
     "title": "Settings",

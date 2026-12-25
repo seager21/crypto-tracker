@@ -13,6 +13,8 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { fetchWithRetry } from '../utils/apiUtils';
+import { apiUrl } from '../utils/apiBase';
+import { auth } from '../firebase/firebase';
 import {
   LineChart,
   Line,
@@ -44,7 +46,7 @@ const CryptoDetailPage = ({ cryptoId, onBack }) => {
       console.log(`Fetching details for: ${cryptoId}`);
 
       const response = await fetchWithRetry(
-        `/api/crypto/${cryptoId}/details`,
+        apiUrl(`/api/crypto/coin/${cryptoId}`),
         {},
         10000, // 10 second timeout
         3 // 3 retries
@@ -74,9 +76,15 @@ const CryptoDetailPage = ({ cryptoId, onBack }) => {
     try {
       setLoading(true);
 
+      const headers = {};
+      if (auth.currentUser) {
+        const idToken = await auth.currentUser.getIdToken();
+        headers.Authorization = `Bearer ${idToken}`;
+      }
+
       const response = await fetchWithRetry(
-        `/api/crypto/${cryptoId}/history?days=${timeRange}`,
-        {},
+        apiUrl(`/api/crypto/history/${cryptoId}?days=${timeRange}`),
+        { headers },
         10000, // 10 second timeout
         3 // 3 retries
       );
