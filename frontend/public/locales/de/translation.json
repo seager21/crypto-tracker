@@ -117,7 +117,9 @@
       "eu": "Europa",
       "africa": "Afrika",
       "asia": "Asien"
-    }
+    },
+    "noImageAvailable": "Kein Bild verfügbar",
+    "mockNotice": "Beispielnachrichten werden angezeigt, weil Live-Artikel nicht verfügbar sind."
   },
   "settings": {
     "title": "Einstellungen",
@@ -168,8 +170,5 @@
     "tryAgain": "Erneut versuchen",
     "invalidInput": "Ungültige Eingabe",
     "required": "Dieses Feld ist erforderlich"
-  }
-}
-    "inr": "INR (₹)"
   }
 }

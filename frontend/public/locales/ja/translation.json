@@ -117,7 +117,9 @@
       "eu": "ヨーロッパ",
       "africa": "アフリカ",
       "asia": "アジア"
-    }
+    },
+    "noImageAvailable": "画像がありません",
+    "mockNotice": "ライブ記事を取得できないため、サンプルニュースを表示しています。"
   },
   "settings": {
     "title": "設定",
@@ -168,8 +170,5 @@
     "tryAgain": "もう一度やり直す",
     "invalidInput": "無効な入力",
     "required": "このフィールドは必須です"
-  }
-}
-    "inr": "INR (₹)"
   }
 }

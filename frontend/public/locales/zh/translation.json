@@ -117,7 +117,9 @@
       "eu": "欧洲",
       "africa": "非洲",
       "asia": "亚洲"
-    }
+    },
+    "noImageAvailable": "暂无图片",
+    "mockNotice": "由于无法获取实时新闻，正在显示示例内容。"
   },
   "settings": {
     "title": "设置",

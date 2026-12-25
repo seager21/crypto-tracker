@@ -13,7 +13,8 @@ import PortfolioHoldings from './components/PortfolioHoldings';
 import TransactionHistory from './components/TransactionHistory';
 import PerformanceVisualization from './components/PerformanceVisualization';
 import DataExport from './components/DataExport';
-import { PortfolioProvider } from './context/PortfolioContext';
+import { PortfolioProvider, usePortfolio } from './context/PortfolioContext';
+import { apiUrl, getSocketUrl } from './utils/apiBase';
 import {
   TrendingUp,
   Activity,
@@ -33,6 +34,7 @@ import './i18n';
 function AppContent() {
   const { t } = useTranslation();
   const { settings, formatCurrency } = useLocalization();
+  const { updateMarketData } = usePortfolio();
   const [cryptoData, setCryptoData] = useState(null);
   const [priceHistory, setPriceHistory] = useState([]);
   const [isConnected, setIsConnected] = useState(false);
@@ -121,12 +123,14 @@ function AppContent() {
 
   useEffect(() => {
     // Initialize socket connection with better error handling
-    const socketInstance = io('http://localhost:4000', {
+    const socketUrl = getSocketUrl();
+    const socketOptions = {
       timeout: 10000,
       reconnection: true,
       reconnectionDelay: 2000,
       reconnectionAttempts: 5,
-    });
+    };
+    const socketInstance = socketUrl ? io(socketUrl, socketOptions) : io(socketOptions);
 
     setSocket(socketInstance);
 
@@ -195,6 +199,12 @@ function AppContent() {
     };
   }, []);
 
+  useEffect(() => {
+    if (cryptoData && Object.keys(cryptoData).length > 0) {
+      updateMarketData(cryptoData);
+    }
+  }, [cryptoData, updateMarketData]);
+
   // Manual refresh function
   const handleManualRefresh = () => {
     if (socket && isConnected) {
@@ -212,8 +222,7 @@ function AppContent() {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000); // 8 second timeout
 
-      // Use direct API url instead of relative path
-      const API_URL = 'http://localhost:4000/api/crypto';
+      const API_URL = apiUrl('/api/crypto');
       console.log(`🌐 Attempting to fetch from: ${API_URL}`);
 
       const response = await fetch(API_URL, {

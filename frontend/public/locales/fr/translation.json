@@ -117,7 +117,9 @@
       "eu": "Europe",
       "africa": "Afrique",
       "asia": "Asie"
-    }
+    },
+    "noImageAvailable": "Aucune image disponible",
+    "mockNotice": "Affichage d'actualités d'exemple, car les articles en direct sont indisponibles."
   },
   "settings": {
     "title": "Paramètres",
@@ -168,8 +170,5 @@
     "tryAgain": "Réessayer",
     "invalidInput": "Entrée invalide",
     "required": "Ce champ est obligatoire"
-  }
-}
-    "inr": "INR (₹)"
   }
 }

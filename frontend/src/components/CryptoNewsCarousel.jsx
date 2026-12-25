@@ -1,15 +1,37 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocalization } from '../context/LocalizationContext';
+import { apiUrl } from '../utils/apiBase';
+
+function normalizeClientArticle(article = {}) {
+  return {
+    ...article,
+    id: article.id || article.article_id,
+    title: article.title || 'No Title',
+    url: article.url || article.link || '',
+    imageUrl: article.imageUrl || article.image_url || article.imageurl || null,
+    source: article.source || article.source_name || article.source_id || 'News',
+    publishedAt: article.publishedAt || article.pubDate || article.published_on || null,
+    description: article.description || article.body || article.content || '',
+    tags: Array.isArray(article.tags)
+      ? article.tags
+      : Array.isArray(article.keywords)
+        ? article.keywords
+        : [],
+    isMock: Boolean(article.isMock),
+  };
+}
 
 const CryptoNewsCarousel = () => {
   const [news, setNews] = useState([]);
+  const [usingMockNews, setUsingMockNews] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState(null);
+  const abortRef = useRef(null);
 
   // Number of slides to show at once based on screen size
   const [slidesPerView, setSlidesPerView] = useState(3);
@@ -40,6 +62,10 @@ const CryptoNewsCarousel = () => {
   const { t } = useTranslation();
 
   const fetchNews = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     try {
       setLoading(true);
       setError(null);
@@ -49,7 +75,10 @@ const CryptoNewsCarousel = () => {
       const region = settings.newsRegion;
 
       const response = await fetch(
-        `http://localhost:4000/api/news?limit=10&language=${language}&region=${region}`
+        apiUrl(
+          `/api/news?limit=10&language=${encodeURIComponent(language)}&region=${encodeURIComponent(region)}`
+        ),
+        { signal: controller.signal }
       );
 
       if (!response.ok) {
@@ -57,20 +86,29 @@ const CryptoNewsCarousel = () => {
       }
 
       const data = await response.json();
+      const articles = Array.isArray(data.results)
+        ? data.results.map(normalizeClientArticle)
+        : [];
 
-      if (data.results && Array.isArray(data.results)) {
-        setNews(data.results);
-      } else {
-        setNews([]);
+      setNews(articles);
+      setUsingMockNews(Boolean(data.isMock) || articles.some((article) => article.isMock));
+      setCurrentSlide(0);
+
+      if (articles.length === 0) {
         console.warn('News API returned no results or invalid format');
       }
     } catch (err) {
+      if (err.name === 'AbortError') {
+        return;
+      }
       console.error('Failed to fetch news:', err);
       setError('Failed to load news. Please try again later.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [settings.language, settings.newsRegion]);
 
   useEffect(() => {
     // Adjust slides per view based on window width
@@ -96,6 +134,7 @@ const CryptoNewsCarousel = () => {
 
   useEffect(() => {
     fetchNews();
+    return () => abortRef.current?.abort();
   }, [fetchNews]);
 
   // Handle keyboard accessibility
@@ -125,11 +164,15 @@ const CryptoNewsCarousel = () => {
     (dateString) => {
       if (!dateString) return '';
 
-      // Handle both string dates and UNIX timestamps
+      // Handle ISO strings, other date strings, and UNIX timestamps
       const date =
         typeof dateString === 'number'
-          ? new Date(dateString * 1000) // Convert UNIX timestamp (seconds) to milliseconds
+          ? new Date(dateString < 1e12 ? dateString * 1000 : dateString)
           : new Date(dateString);
+
+      if (Number.isNaN(date.getTime())) {
+        return '';
+      }
 
       // Use the user's preferred timezone and language
       return new Intl.DateTimeFormat(settings.language, {
@@ -205,7 +248,14 @@ const CryptoNewsCarousel = () => {
   return (
     <div className="relative">
       <div className="card p-6">
-        <h2 className="text-xl font-bold mb-4 text-white">{t('news.latestNews')}</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <h2 className="text-xl font-bold text-white">{t('news.latestNews')}</h2>
+          {usingMockNews && (
+            <span className="inline-flex items-center self-start text-xs bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-1 rounded">
+              {t('news.mockNotice')}
+            </span>
+          )}
+        </div>
 
         {/* News Carousel */}
         <div className="relative">
@@ -245,10 +295,10 @@ const CryptoNewsCarousel = () => {
                 role="article"
                 aria-label={`${article.title} - Click to read more`}
               >
-                {article.image_url ? (
+                {article.imageUrl ? (
                   <div className="w-full h-40 overflow-hidden">
                     <img
-                      src={article.image_url}
+                      src={article.imageUrl}
                       alt={article.title || 'Cryptocurrency news image'}
                       className="w-full h-full object-cover"
                       onError={(e) => {
@@ -265,9 +315,9 @@ const CryptoNewsCarousel = () => {
 
                 <div className="p-4">
                   <div className="flex items-center mb-2">
-                    <span className="text-xs text-gray-400">{formatDate(article.pubDate)}</span>
+                    <span className="text-xs text-gray-400">{formatDate(article.publishedAt)}</span>
                     <span className="ml-auto text-xs bg-crypto-blue/30 text-crypto-blue px-2 py-1 rounded font-medium">
-                      {article.source_id || 'News'}
+                      {article.source || 'News'}
                     </span>
                   </div>
 
@@ -334,10 +384,10 @@ const CryptoNewsCarousel = () => {
               </button>
             </div>
 
-            {selectedArticle.image_url && (
+            {selectedArticle.imageUrl && (
               <div className="w-full h-64 md:h-80 overflow-hidden">
                 <img
-                  src={selectedArticle.image_url}
+                  src={selectedArticle.imageUrl}
                   alt={selectedArticle.title}
                   className="w-full h-full object-cover"
                   onError={(e) => {
@@ -349,26 +399,24 @@ const CryptoNewsCarousel = () => {
 
             <div className="p-6">
               <div className="flex items-center mb-4">
-                <span className="text-sm text-gray-400">{formatDate(selectedArticle.pubDate)}</span>
+                <span className="text-sm text-gray-400">{formatDate(selectedArticle.publishedAt)}</span>
                 <span className="mx-2 text-gray-600">•</span>
                 <span className="text-sm bg-crypto-blue/20 text-crypto-blue px-2 py-1 rounded">
-                  {selectedArticle.source_id || 'News Source'}
+                  {selectedArticle.source || 'News Source'}
                 </span>
               </div>
 
               <div className="prose prose-invert max-w-none">
                 <p className="text-gray-300 mb-6">
-                  {selectedArticle.description ||
-                    selectedArticle.content ||
-                    'No content available for this article.'}
+                  {selectedArticle.description || 'No content available for this article.'}
                 </p>
               </div>
 
-              {selectedArticle.keywords && (
+              {selectedArticle.tags?.length > 0 && (
                 <div className="mt-6">
                   <h4 className="text-sm text-gray-400 mb-2">Topics:</h4>
                   <div className="flex flex-wrap gap-2">
-                    {selectedArticle.keywords.slice(0, 5).map((keyword, idx) => (
+                    {selectedArticle.tags.slice(0, 5).map((keyword, idx) => (
                       <span
                         key={idx}
                         className="text-xs bg-crypto-dark text-gray-400 px-3 py-1 rounded-full"
@@ -380,10 +428,10 @@ const CryptoNewsCarousel = () => {
                 </div>
               )}
 
-              {selectedArticle.link && (
+              {selectedArticle.url && (
                 <div className="mt-8">
                   <a
-                    href={selectedArticle.link}
+                    href={selectedArticle.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center bg-crypto-blue hover:bg-blue-700 text-white px-4 py-3 rounded-md transition duration-300"
