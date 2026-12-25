@@ -1,6 +1,7 @@
 const express = require('express');
 const cryptoApi = require('../services/cryptoApi');
 const authenticate = require('../middleware/auth');
+const { requireAdmin } = authenticate;
 
 const router = express.Router();
 
@@ -90,7 +91,7 @@ router.get('/global', async (req, res) => {
   }
 });
 
-// Protected route for more detailed coin info
+// Public route for more detailed coin info (market data, same as /prices and /global)
 router.get('/coin/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -117,12 +118,9 @@ router.get('/history/:id', authenticate, async (req, res) => {
   }
 });
 
-// Admin-only route for cache management - requires admin authentication
-router.get('/cache/stats', authenticate, async (req, res) => {
+// Admin-only route for cache management - requires authentication and admin
+router.get('/cache/stats', authenticate, requireAdmin, async (req, res) => {
   try {
-    // Check if user is admin (you'll need to implement this check)
-    // if (!req.user.isAdmin) return res.status(403).json({ error: 'Admin access required' });
-
     const stats = cryptoApi.getCacheStats();
     res.json(stats);
   } catch (error) {
@@ -131,11 +129,8 @@ router.get('/cache/stats', authenticate, async (req, res) => {
   }
 });
 
-router.post('/cache/clear', authenticate, async (req, res) => {
+router.post('/cache/clear', authenticate, requireAdmin, async (req, res) => {
   try {
-    // Check if user is admin (you'll need to implement this check)
-    // if (!req.user.isAdmin) return res.status(403).json({ error: 'Admin access required' });
-
     cryptoApi.clearCache();
     res.json({ message: 'Cache cleared successfully' });
   } catch (error) {

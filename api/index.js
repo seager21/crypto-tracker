@@ -11,7 +11,6 @@ const userRoutes = require('./routes/users');
 const cryptoRoutes = require('./routes/crypto');
 const newsRoutes = require('./routes/news');
 const currencyRoutes = require('./routes/currency');
-const authenticate = require('./middleware/auth');
 const cryptoApi = require('./services/cryptoApi');
 
 // Load environment variables
