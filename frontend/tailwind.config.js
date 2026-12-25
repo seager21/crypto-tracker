@@ -7,9 +7,9 @@ export default {
         'pulse-slow': 'pulse 3s infinite',
         'fade-in': 'fadeIn 0.5s ease-in',
         'slide-up': 'slideUp 0.5s ease-out',
-        'float': 'float 3s ease-in-out infinite',
-        'glow': 'glow 2s ease-in-out infinite',
-        'lightning': 'lightning 1.5s infinite',
+        float: 'float 3s ease-in-out infinite',
+        glow: 'glow 2s ease-in-out infinite',
+        lightning: 'lightning 1.5s infinite',
       },
       keyframes: {
         fadeIn: {
@@ -35,7 +35,7 @@ export default {
         },
       },
       colors: {
-        'f1c40f': '#f1c40f', // Gold color for buttons and effects
+        f1c40f: '#f1c40f', // Gold color for buttons and effects
         crypto: {
           green: '#00D4AA',
           red: '#FF6B6B',

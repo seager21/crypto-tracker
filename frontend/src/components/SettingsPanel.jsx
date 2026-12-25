@@ -135,7 +135,10 @@ const SettingsPanel = () => {
                   className="w-full p-2 bg-gray-700 rounded text-white border border-gray-600 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 >
                   {TIMEZONES.map((tz) => (
-                    <option key={typeof tz === 'string' ? tz : tz.value} value={typeof tz === 'string' ? tz : tz.value}>
+                    <option
+                      key={typeof tz === 'string' ? tz : tz.value}
+                      value={typeof tz === 'string' ? tz : tz.value}
+                    >
                       {typeof tz === 'string' ? tz.replace('_', ' ') : tz.label}
                     </option>
                   ))}

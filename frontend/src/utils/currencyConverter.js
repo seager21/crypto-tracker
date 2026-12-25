@@ -1,40 +1,38 @@
 // Currency conversion rates utility
 // In production, these rates should be fetched from a real API like exchangerate-api.com
 
-const BASE_CURRENCY = 'USD';
-
 // Exchange rates relative to USD (updated periodically)
 const EXCHANGE_RATES = {
   USD: 1.0,
   EUR: 0.92,
   GBP: 0.79,
-  JPY: 149.50,
+  JPY: 149.5,
   CNY: 7.24,
   INR: 83.12,
   AUD: 1.53,
   CAD: 1.36,
   CHF: 0.88,
-  KRW: 1320.50,
+  KRW: 1320.5,
   BRL: 4.97,
-  RUB: 92.50,
+  RUB: 92.5,
   MXN: 17.12,
 };
 
 export const convertCurrency = (amount, fromCurrency, toCurrency) => {
   if (!amount || !fromCurrency || !toCurrency) return 0;
-  
+
   // Convert to USD first (base currency)
   const amountInUSD = amount / EXCHANGE_RATES[fromCurrency];
-  
+
   // Convert from USD to target currency
   const convertedAmount = amountInUSD * EXCHANGE_RATES[toCurrency];
-  
+
   return convertedAmount;
 };
 
 export const formatCurrencyAmount = (amount, currency = 'USD', locale = 'en-US') => {
   const currencyInfo = CURRENCY_INFO[currency] || CURRENCY_INFO.USD;
-  
+
   try {
     return new Intl.NumberFormat(locale, {
       style: 'currency',
@@ -42,7 +40,7 @@ export const formatCurrencyAmount = (amount, currency = 'USD', locale = 'en-US')
       minimumFractionDigits: currency === 'JPY' || currency === 'KRW' ? 0 : 2,
       maximumFractionDigits: currency === 'JPY' || currency === 'KRW' ? 0 : 2,
     }).format(amount);
-  } catch (error) {
+  } catch {
     // Fallback for unsupported currencies
     return `${currencyInfo.symbol}${amount.toFixed(2)}`;
   }
@@ -80,7 +78,7 @@ export const updateExchangeRates = async () => {
   // const response = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
   // const data = await response.json();
   // Update EXCHANGE_RATES with data.rates
-  
+
   console.log('Exchange rates would be updated here in production');
   return EXCHANGE_RATES;
 };

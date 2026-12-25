@@ -165,6 +165,33 @@ cd frontend && npm run dev
 
 Leave `VITE_API_URL` empty in local development. The Vite proxy forwards `/api` and `/socket.io` to `http://localhost:4000` without stripping the `/api` prefix.
 
+## QA scripts
+
+```sh
+# install both packages
+npm ci
+npm ci --prefix frontend
+
+# locale JSON
+npm run validate-locales
+
+# lint
+npm run lint
+npm --prefix frontend run lint
+
+# type-check (`check-types` and `type-check` are aliases)
+npm --prefix frontend run check-types
+npm --prefix frontend run type-check
+
+# automated tests (Vitest + React Testing Library)
+npm test
+
+# production frontend build
+npm --prefix frontend run build
+```
+
+GitHub Actions runs the same checks on pull requests and pushes to `main` via `.github/workflows/qa.yml`.
+
 ## License
 
 ISC License. See [LICENSE](LICENSE). The root `package.json` declares `"license": "ISC"`.

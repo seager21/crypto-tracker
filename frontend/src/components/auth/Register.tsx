@@ -181,7 +181,10 @@ const Register: React.FC = () => {
 
           {/* Confirm Password */}
           <div>
-            <label htmlFor="confirmPassword" className="text-sm font-medium text-gray-300 block mb-2">
+            <label
+              htmlFor="confirmPassword"
+              className="text-sm font-medium text-gray-300 block mb-2"
+            >
               Confirm Password
             </label>
             <input
@@ -247,7 +250,10 @@ const Register: React.FC = () => {
         <div className="text-center mt-6 pt-6 border-t border-gray-700">
           <p className="text-gray-400">
             Already have an account?{' '}
-            <Link to="/login" className="text-blue-400 hover:text-blue-300 font-semibold transition">
+            <Link
+              to="/login"
+              className="text-blue-400 hover:text-blue-300 font-semibold transition"
+            >
               Sign in here
             </Link>
           </p>

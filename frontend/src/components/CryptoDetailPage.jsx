@@ -3,8 +3,6 @@ import {
   ArrowLeft,
   TrendingUp,
   TrendingDown,
-  Globe,
-  Calendar,
   DollarSign,
   BarChart3,
   Activity,
@@ -16,8 +14,6 @@ import { fetchWithRetry } from '../utils/apiUtils';
 import { apiUrl } from '../utils/apiBase';
 import { auth } from '../firebase/firebase';
 import {
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -396,7 +392,9 @@ const CryptoDetailPage = ({ cryptoId, onBack }) => {
                     ) : (
                       <>
                         <p className="text-gray-400">No historical data available</p>
-                        <p className="text-gray-500 text-sm">Try selecting a different time range</p>
+                        <p className="text-gray-500 text-sm">
+                          Try selecting a different time range
+                        </p>
                       </>
                     )}
                   </div>

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocalization } from '../context/LocalizationContext';
 import { apiUrl } from '../utils/apiBase';
 
-function normalizeClientArticle(article = {}) {
+export function normalizeClientArticle(article = {}) {
   return {
     ...article,
     id: article.id || article.article_id,
@@ -87,9 +87,7 @@ const CryptoNewsCarousel = () => {
 
       const data = await response.json();
       if (controller.signal.aborted) return;
-      const articles = Array.isArray(data.results)
-        ? data.results.map(normalizeClientArticle)
-        : [];
+      const articles = Array.isArray(data.results) ? data.results.map(normalizeClientArticle) : [];
 
       setNews(articles);
       setUsingMockNews(Boolean(data.isMock) || articles.some((article) => article.isMock));
@@ -400,7 +398,9 @@ const CryptoNewsCarousel = () => {
 
             <div className="p-6">
               <div className="flex items-center mb-4">
-                <span className="text-sm text-gray-400">{formatDate(selectedArticle.publishedAt)}</span>
+                <span className="text-sm text-gray-400">
+                  {formatDate(selectedArticle.publishedAt)}
+                </span>
                 <span className="mx-2 text-gray-600">•</span>
                 <span className="text-sm bg-crypto-blue/20 text-crypto-blue px-2 py-1 rounded">
                   {selectedArticle.source || 'News Source'}

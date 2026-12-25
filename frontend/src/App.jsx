@@ -15,25 +15,12 @@ import PerformanceVisualization from './components/PerformanceVisualization';
 import DataExport from './components/DataExport';
 import { PortfolioProvider, usePortfolio } from './context/PortfolioContext';
 import { apiUrl, getSocketUrl } from './utils/apiBase';
-import {
-  TrendingUp,
-  Activity,
-  BarChart,
-  Grid,
-  List,
-  Newspaper,
-  Wallet,
-  History,
-  LineChart,
-  Download,
-} from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { TrendingUp, Activity, BarChart, Grid, List, Newspaper } from 'lucide-react';
 import { LocalizationProvider, useLocalization } from './context/LocalizationContext';
 import './i18n';
 
 function AppContent() {
-  const { t } = useTranslation();
-  const { settings, formatCurrency } = useLocalization();
+  const { formatCurrency } = useLocalization();
   const { updateMarketData, portfolioValue, holdings } = usePortfolio();
   const [cryptoData, setCryptoData] = useState(null);
   const [priceHistory, setPriceHistory] = useState([]);

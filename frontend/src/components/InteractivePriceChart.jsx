@@ -9,7 +9,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
-import { Eye, EyeOff, BarChart3, Filter, Settings } from 'lucide-react';
+import { Eye, EyeOff, BarChart3, Filter } from 'lucide-react';
 
 const InteractivePriceChart = ({ data, cryptoConfig }) => {
   const [visibleCryptos, setVisibleCryptos] = useState(
@@ -20,7 +20,6 @@ const InteractivePriceChart = ({ data, cryptoConfig }) => {
   );
 
   const [showFilters, setShowFilters] = useState(false);
-  const [selectedCategories, setSelectedCategories] = useState(['all']);
 
   // Categorize cryptocurrencies
   const categories = {

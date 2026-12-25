@@ -1,11 +1,11 @@
-// Simple test for the news API
+// Manual smoke test for the news API on the backend port.
 const http = require('http');
 
 const testNewsAPI = () => {
   const options = {
     hostname: 'localhost',
-    port: 3000,
-    path: '/news?limit=6&source=fallback',
+    port: 4000,
+    path: '/api/news?limit=6&language=en&region=global',
     method: 'GET',
   };
 
@@ -20,11 +20,14 @@ const testNewsAPI = () => {
       console.log('News API Response:');
       try {
         const parsed = JSON.parse(data);
-        console.log(`Found ${parsed.data.length} articles:`);
-        parsed.data.forEach((article, index) => {
+        const articles = Array.isArray(parsed.results) ? parsed.results : [];
+        console.log(`Found ${articles.length} articles (isMock=${Boolean(parsed.isMock)}):`);
+        articles.forEach((article, index) => {
           console.log(`${index + 1}. ${article.title}`);
           console.log(`   Source: ${article.source}`);
-          console.log(`   Tags: ${article.tags.join(', ')}`);
+          console.log(`   URL: ${article.url}`);
+          console.log(`   Published: ${article.publishedAt}`);
+          console.log(`   Tags: ${(article.tags || []).join(', ')}`);
           console.log('');
         });
       } catch (e) {
@@ -40,5 +43,5 @@ const testNewsAPI = () => {
   req.end();
 };
 
-console.log('Testing News API with fallback data...');
+console.log('Testing News API at http://localhost:4000/api/news ...');
 testNewsAPI();
